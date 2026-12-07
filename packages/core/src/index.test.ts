@@ -172,7 +172,8 @@ test('match ignores empty fields and finds nothing for a part of a name', () => 
 });
 
 test('dataVersion matches data.version', async () => {
-  expect(`v${dataVersion}`).toBe((await Bun.file('data.version').text()).trim());
+  const versionFile = new URL('../data.version', import.meta.url);
+  expect(`v${dataVersion}`).toBe((await Bun.file(versionFile).text()).trim());
 });
 
 test('an app that only calls province() does not bundle the other levels', async () => {

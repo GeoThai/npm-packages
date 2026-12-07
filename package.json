@@ -1,47 +1,21 @@
 {
-  "name": "@geothai/core",
-  "version": "5.0.1",
-  "description": "Every province, district, subdistrict and postal code of Thailand, with types and search",
-  "keywords": [
-    "address",
-    "districts",
-    "postal-code",
-    "provinces",
-    "subdistricts",
-    "thailand"
-  ],
-  "homepage": "https://geothai.fasu.dev",
-  "license": "MIT AND CC-BY-4.0",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/GeoThai/npm-packages.git"
-  },
-  "files": [
-    "dist",
-    "NOTICE"
+  "name": "npm-packages",
+  "private": true,
+  "workspaces": [
+    "packages/*"
   ],
   "type": "module",
-  "sideEffects": false,
-  "exports": {
-    ".": "./dist/index.js",
-    "./abolished": "./dist/abolished.js",
-    "./types": "./dist/types.js",
-    "./package.json": "./package.json"
-  },
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
-    "build": "tsdown",
-    "data": "bun scripts/data.ts",
+    "build": "bun run --cwd packages/core build && bun run --cwd packages/address-kit build",
+    "data": "bun run --cwd packages/core data",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "size": "bun run build && size-limit",
-    "test": "bun test",
-    "test:pack": "bun run build && bun scripts/pack-test.ts",
-    "typecheck": "tsc"
+    "size": "bun run --cwd packages/core size && bun run --cwd packages/address-kit size",
+    "test": "bun run --cwd packages/core test && bun run --cwd packages/address-kit test",
+    "test:pack": "bun run --cwd packages/core test:pack && bun run --cwd packages/address-kit test:pack",
+    "typecheck": "bun run --cwd packages/core typecheck && bun run --cwd packages/address-kit typecheck"
   },
   "devDependencies": {
     "@arethetypeswrong/core": "0.18.5",

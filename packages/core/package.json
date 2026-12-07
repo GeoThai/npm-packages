@@ -1,0 +1,47 @@
+{
+  "name": "@geothai/core",
+  "version": "5.0.1",
+  "description": "Every province, district, subdistrict and postal code of Thailand, with types and search",
+  "keywords": [
+    "address",
+    "districts",
+    "postal-code",
+    "provinces",
+    "subdistricts",
+    "thailand"
+  ],
+  "homepage": "https://geothai.fasu.dev",
+  "license": "MIT AND CC-BY-4.0",
+  "author": "Pongsakorn Thipayanate",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeoThai/npm-packages.git",
+    "directory": "packages/core"
+  },
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./dist/index.js",
+    "./abolished": "./dist/abolished.js",
+    "./types": "./dist/types.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "data": "bun scripts/data.ts",
+    "size": "bun run build && size-limit",
+    "test": "bun test",
+    "test:pack": "bun run build && bun scripts/pack-test.ts",
+    "typecheck": "tsc"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

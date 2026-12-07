@@ -1,10 +1,11 @@
 name: Publish
 
-# Push a tag vX.Y.Z that matches package.json to publish that version to npm.
+# Push a tag (vX.Y.Z for @geothai/core or address-kit-vX.Y.Z for @geothai/address-kit)
+# that matches package.json to publish that version to npm.
 # update.yml starts this workflow on its own tag, because its push starts nothing.
 on:
   push:
-    tags: ['v*']
+    tags: ['v*', 'address-kit-v*']
   workflow_dispatch:
 
 permissions:
@@ -29,27 +30,70 @@ jobs:
         with:
           bun-version-file: package.json
           no-cache: true
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           package-manager-cache: false
       - run: npm install --global npm@11.16.0 # zizmor: ignore[adhoc-packages] trusted publishing needs npm 11
       - run: bun install --frozen-lockfile
-      - name: Tag matches package.json
-        run: test "v$(jq -r .version package.json)" = "$GITHUB_REF_NAME"
-      - run: bun test
+      - name: Resolve target package and verify tag
+        id: pkg
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\. ]]; then
+            pkg_dir="packages/core"
+            expected="v$(jq -r .version "$pkg_dir/package.json")"
+          elif [[ "$GITHUB_REF_NAME" =~ ^address-kit-v[0-9]+\. ]]; then
+            pkg_dir="packages/address-kit"
+            expected="address-kit-v$(jq -r .version "$pkg_dir/package.json")"
+          else
+            echo "::error::Tag $GITHUB_REF_NAME does not match any recognized package pattern."
+            exit 1
+          fi
+
+          if [ "$expected" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $expected in $pkg_dir"
+            exit 1
+          fi
+
+          echo "pkg_dir=$pkg_dir" >> "$GITHUB_OUTPUT"
+      - run: bun run build
+      - run: bun run test
       - run: bun run typecheck
       - run: bun run size
       # A version published by hand, such as the first one under a new name, is not published again.
       - name: Publish
+        env:
+          PKG_DIR: ${{ steps.pkg.outputs.pkg_dir }}
         run: |
-          name=$(jq -r .name package.json)
-          version=$(jq -r .version package.json)
+          name=$(jq -r .name "$PKG_DIR/package.json")
+          version=$(jq -r .version "$PKG_DIR/package.json")
           if npm view "$name@$version" version >/dev/null 2>&1; then
             echo "$name@$version is already on npm."
           else
-            npm publish
+            (cd "$PKG_DIR" && npm publish)
           fi
-      - run: npx changelogithub@15.0.5
+      - name: Create release
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          PKG_DIR: ${{ steps.pkg.outputs.pkg_dir }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            exit 0
+          fi
+
+          name=$(jq -r .name "$PKG_DIR/package.json")
+          version=$(jq -r .version "$PKG_DIR/package.json")
+          case "$PKG_DIR" in
+            packages/core) pattern='v[0-9]*' ;;
+            packages/address-kit) pattern='address-kit-v[0-9]*' ;;
+            *) exit 1 ;;
+          esac
+
+          args=(--verify-tag --title "$name v$version")
+          if previous=$(git describe --tags --abbrev=0 --match "$pattern" --exclude "$GITHUB_REF_NAME" "$GITHUB_REF_NAME" 2>/dev/null); then
+            args+=(--generate-notes --notes-start-tag "$previous")
+          else
+            args+=(--notes "First release of $name.")
+          fi
+
+          gh release create "$GITHUB_REF_NAME" "${args[@]}"

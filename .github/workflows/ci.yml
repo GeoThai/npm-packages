@@ -23,12 +23,14 @@ jobs:
         with:
           bun-version-file: package.json
       - run: bun install --frozen-lockfile
+      # Build first so type-aware oxlint rules can read emitted workspace .d.ts files.
+      - run: bun run build
       - run: bun run lint
       - run: bun run format:check
       - run: bun run typecheck
-      - run: bun test
+      - run: bun run test
 
-  # Fails when src/data/ no longer matches the release in data.version, then runs
+  # Fails when src/data/ no longer matches the release in packages/core/data.version, then runs
   # publint, attw and the size budget on the built package.
   build:
     runs-on: ubuntu-24.04
@@ -43,7 +45,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run data
       - name: Generated data is up to date
-        run: git diff --exit-code -- src/data
+        run: git diff --exit-code -- packages/core/src/data
       - run: bun run size
 
   # Installs the packed tarball and loads it by import and by require.
@@ -60,7 +62,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
       - run: bun install --frozen-lockfile

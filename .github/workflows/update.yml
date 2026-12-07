@@ -32,7 +32,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           latest=$(gh release view --repo GeoThai/data --json tagName --jq .tagName)
-          current=$(cat data.version)
+          current=$(cat packages/core/data.version)
           if ! [[ "$latest" =~ ^v[0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
             echo "::error::Unexpected release tag: $latest"
             exit 1
@@ -55,11 +55,12 @@ jobs:
         env:
           LATEST: ${{ steps.release.outputs.latest }}
         run: |
-          echo "$LATEST" > data.version
+          echo "$LATEST" > packages/core/data.version
           bun install --frozen-lockfile
           bun run data
+          bun run build
           bun run typecheck
-          bun test
+          bun run test
           bun run size
 
       - name: Commit and tag a patch version
@@ -68,10 +69,11 @@ jobs:
         env:
           LATEST: ${{ steps.release.outputs.latest }}
         run: |
-          version=$(npm version patch --no-git-tag-version)
+          version=$(npm --prefix packages/core version patch --no-git-tag-version)
+          bun install --lockfile-only
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data.version package.json src/data
+          git add bun.lock packages/core/data.version packages/core/package.json packages/core/src/data
           git commit -m "fix: data from GeoThai/data $LATEST"
           git tag -a "$version" -m "$version"
           git push origin HEAD:main "$version"

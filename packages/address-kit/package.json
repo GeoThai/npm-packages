@@ -1,0 +1,71 @@
+{
+  "name": "@geothai/address-kit",
+  "version": "0.1.0",
+  "description": "Headless controller, HTML custom elements and React 19 hooks for Thai address forms, on DOPA codes",
+  "keywords": [
+    "address",
+    "autocomplete",
+    "districts",
+    "geothai",
+    "postal-code",
+    "provinces",
+    "react",
+    "subdistricts",
+    "thailand"
+  ],
+  "homepage": "https://geothai.fasu.dev/address-kit/",
+  "license": "MIT AND CC-BY-4.0",
+  "author": "Pongsakorn Thipayanate",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeoThai/npm-packages.git",
+    "directory": "packages/address-kit"
+  },
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "./dist/element.js"
+  ],
+  "exports": {
+    ".": "./dist/index.js",
+    "./abolished": "./dist/abolished.js",
+    "./element": "./dist/element.js",
+    "./react": "./dist/react.js",
+    "./types": "./dist/types.js",
+    "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "size": "bun run build && size-limit",
+    "test": "bun test",
+    "test:pack": "bun run build && bun scripts/pack-test.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@geothai/core": "^5.0.0"
+  },
+  "devDependencies": {
+    "@happy-dom/global-registrator": "21.0.4",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

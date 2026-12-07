@@ -1,0 +1,37 @@
+[
+  {
+    "name": "getAddressLabels() only",
+    "path": "dist/index.js",
+    "import": "{ getAddressLabels }",
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "createAddressController() + @geothai/core",
+    "path": "dist/index.js",
+    "import": "{ createAddressController }",
+    "limit": "92 kB"
+  },
+  {
+    "name": "searchAddresses() + @geothai/core",
+    "path": "dist/index.js",
+    "import": "{ searchAddresses }",
+    "limit": "92 kB"
+  },
+  {
+    "name": "withAbolished + @geothai/core/abolished",
+    "path": "dist/abolished.js",
+    "import": "{ withAbolished }",
+    "limit": "115 kB"
+  },
+  {
+    "name": "custom elements + @geothai/core",
+    "path": "dist/element.js",
+    "limit": "96 kB"
+  },
+  {
+    "name": "React hooks (react external)",
+    "path": "dist/react.js",
+    "ignore": ["react", "react/jsx-runtime"],
+    "limit": "95 kB"
+  }
+]

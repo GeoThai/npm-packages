@@ -1,29 +1,26 @@
 # GeoThai npm-packages
 
-Every province, district, subdistrict and postal code of Thailand, in one small package with types and search.
+Official packages for Thailand geography, administrative boundaries, DOPA codes, postal codes, address forms, and maps.
 
-The package is [`@geothai/core`](https://www.npmjs.com/package/@geothai/core). Until 4.2, it was `geothai`, which now points here.
+ชุดเครื่องมือและไลบรารีภูมิศาสตร์ประเทศไทย จัดการข้อมูลจังหวัด อำเภอ ตำบล รหัสไปรษณีย์ และรหัสกรมการปกครอง DOPA พร้อมฟังก์ชันค้นหา ระบบช่วยกรอกที่อยู่ (dropdown จังหวัด อำเภอ ตำบล รหัสไปรษณีย์, cascading selects, postal-first autofill, thai address autocomplete react) และแผนที่ SVG
 
 [👉 Website](https://geothai.fasu.dev) · [👉 Data and changelog](https://github.com/GeoThai/data)
 
-## Features
+## Packages
 
-- 77 provinces, 928 districts and 7,436 subdistricts with Thai and English names and DOPA codes
-- Postal codes per subdistrict, and a lookup from a postal code to its subdistricts
-- Search by Thai or English name, with or without spaces, hyphens or the word for the level
-- Your bundler keeps only the levels you call: `province()` alone adds about 1.4 kB
-- Types and autocomplete for every field and every code, from the GeoThai/data schema
-- Runs in browsers, Node, Bun, Deno and edge runtimes, with no dependencies
+| Package                                                                      | Description                                                                                                           |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [`@geothai/core`](https://www.npmjs.com/package/@geothai/core)               | Pure data and lookup functions, replacing legacy `geothai`. Tree-shakeable, zero dependencies.                        |
+| [`@geothai/address-kit`](https://www.npmjs.com/package/@geothai/address-kit) | Headless address controller, cascading selects, postal-first autofill, light-DOM custom elements, and React 19 hooks. |
+| [`@geothai/maps`](https://github.com/GeoThai/maps)                           | SVG maps of every province, district, and subdistrict with React, Vue, and Svelte components.                         |
 
-## Install
+## @geothai/core
+
+77 provinces, 928 districts, and 7,436 subdistricts with Thai and English names, DOPA codes, and Thailand Post postal codes.
 
 ```sh
 npm install @geothai/core
 ```
-
-The package is ESM. Node 22.12 and later can also load it with `require()`.
-
-## Usage
 
 ```ts
 import { address, byPostalCode, districts, province, search, subdistricts } from '@geothai/core';
@@ -41,74 +38,75 @@ const a = address('840503');
 
 search('phangan').map((r) => `${r.level} ${r.area.name_th}`);
 // ['district เกาะพะงัน', 'subdistrict เกาะพะงัน']
-
-match({ subdistrict: 'ต.ตลาด', district: 'อ.เมือง', province: 'สุราษฎร์ธานี' })[0]?.subdistrict.code;
-// '840101'
 ```
 
-## API
+## @geothai/address-kit
 
-| Function                     | Returns                                                                               |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `provinces()`                | All 77 provinces, sorted by code                                                      |
-| `province(code)`             | One province, or `undefined`                                                          |
-| `districts(provinceCode)`    | The districts of a province, empty for an unknown code                                |
-| `district(code)`             | One district, or `undefined`                                                          |
-| `subdistricts(districtCode)` | The subdistricts of a district, empty for an unknown code                             |
-| `subdistrict(code)`          | One subdistrict, or `undefined`                                                       |
-| `address(subdistrictCode)`   | The subdistrict with its district and province, or `undefined`                        |
-| `byPostalCode(postalCode)`   | The subdistricts that use a postal code                                               |
-| `search(query, { limit })`   | Provinces, districts and subdistricts whose name has the query                        |
-| `match(query)`               | The addresses that fit a hand-written subdistrict, district, province and postal code |
-| `dataVersion`                | The GeoThai/data release in this package, such as `'2026.10.23'`                      |
+Headless controller, HTML custom elements, and React 19 hooks for Thai address forms, with cascading selects, postal-first autofill, and autocomplete.
 
-Every function takes codes as strings and returns a new array, so you can sort or change it.
-
-`match()` is for addresses typed by hand, such as old records or form input. It reads short forms such as `ต.`, `อ.` and `จ.`, the word `เมือง` for a capital district, and `กทม` for Bangkok. Names must match in full. One result means the address is clear. More than one means you need another field: 795 subdistrict names are used more than once. None means no current subdistrict has the name.
-
-The areas that DOPA abolished have their own entry. The main entry does not hold them, so they stay out of your bundle:
+```sh
+npm install @geothai/address-kit @geothai/core
+```
 
 ```ts
+import {
+  createAddressController,
+  formatAddress,
+  getAddressLabels,
+  searchAddresses,
+} from '@geothai/address-kit';
+
+// Context-aware labels
+getAddressLabels('10', 'th');
+// { province: 'จังหวัด', district: 'เขต', subdistrict: 'แขวง', postalCode: 'รหัสไปรษณีย์' }
+
+// Search across all administrative levels
+const options = searchAddresses('เกาะเต่า');
+
+// Headless controller
+const ctrl = createAddressController({ locale: 'th' });
+ctrl.setPostalCode('84280'); // Auto-fills or filters matching levels
+```
+
+Custom elements:
+
+```html
+<script type="module">
+  import '@geothai/address-kit/element';
+</script>
+
+<geothai-address locale="th">
+  <select name="province"></select>
+  <select name="district"></select>
+  <select name="subdistrict"></select>
+  <input name="postalCode" type="text" />
+</geothai-address>
+```
+
+React 19 hooks and combobox:
+
+```tsx
+import { AddressAutocomplete, useAddressForm } from '@geothai/address-kit/react';
+
+function Form() {
+  const { state, setProvince, setPostalCode } = useAddressForm({ locale: 'th' });
+  return (
+    <div>
+      <input value={state.value.postalCode} onChange={(e) => setPostalCode(e.target.value)} />
+      <AddressAutocomplete onSelect={(item) => console.log(item)} />
+    </div>
+  );
+}
+```
+
+## Abolished Areas
+
+The areas that DOPA abolished have their own subpaths so they stay out of your bundle:
+
+```ts
+import { withAbolished } from '@geothai/address-kit/abolished';
 import { abolishedAreas } from '@geothai/core/abolished';
-
-const bangNa = abolishedAreas().find((a) => a.code === '104701');
-bangNa?.abolished_on; // '2022-04-22'
-bangNa?.successors; // ['104702', '104703']
-bangNa?.successors_basis; // 'notice'
 ```
-
-`successors` lists the codes that took an abolished area's place. `successors_basis` says how sure the link is: `'notice'` comes from a Royal Gazette notice, with the date and source in `successors_in_force` and `successors_source`. `'name'` is a match by Thai name for codes DOPA dropped in 2006, likely but not proven. When no successor is known, `successors` is empty.
-
-For a name from an old record that `match()` does not find, `matchAbolished()` looks in the abolished subdistricts:
-
-```ts
-import { matchAbolished } from '@geothai/core/abolished';
-
-matchAbolished({ subdistrict: 'แขวงบางนา', district: 'เขตบางนา', province: 'กทม' }).map(
-  (a) => a.successors,
-);
-// [['104702', '104703']]
-```
-
-For maps on the same codes, use [`@geothai/maps`](https://github.com/GeoThai/maps): SVG maps of every province, district and subdistrict, with React, Vue and Svelte components.
-
-## Types
-
-```ts
-import type { Province, ProvinceCode, SearchResult, Subdistrict } from '@geothai/core/types';
-```
-
-| Type                                                     | Content                                                        |
-| -------------------------------------------------------- | -------------------------------------------------------------- |
-| `Province`, `District`, `Subdistrict`, `Abolished`       | One area. Each field has its description from the data schema  |
-| `ProvinceCode`, `DistrictCode`, `SubdistrictCode`        | Every code in use, for autocomplete and checks at compile time |
-| `Address`, `SearchResult`, `SearchOptions`, `MatchQuery` | What `address()`, `search()` and `match()` take and return     |
-
-The functions take `string`, not the code types. A data release can remove a code, and that must not break your build in a patch update.
-
-## Versions
-
-A new GeoThai/data release ships as a patch version. A change to the API gets a minor or major version. `dataVersion` tells you which data you have. The changes in each data release are at [geothai.fasu.dev/changelog](https://geothai.fasu.dev/changelog/).
 
 ## Upgrading from geothai 1.x to 3.x
 
@@ -192,12 +190,6 @@ if (!subdistrict(old)) {
 ```
 
 The v3 code is on the [`archive`](https://github.com/GeoThai/npm-packages/tree/archive) branch.
-
-## Why?
-
-The data comes from [GeoThai/data](https://github.com/GeoThai/data). To see how it is built and checked, read [How it is built](https://github.com/GeoThai/data#how-it-is-built).
-
-Address forms in Thailand need the same four lists, and most copies of them are old: merged postal codes, abolished subdistricts, English names on the wrong area. This package ships the data that GeoThai checks against official sources, in a form that costs a browser almost nothing until you call it.
 
 ## License
 
